@@ -1,3 +1,5 @@
+<img src="assets/icon.png" alt="dotnet-sort-refs icon: a list of package references with an A to Z arrow" width="96">
+
 # dotnet-sort-refs
 [![Build status](https://ci.appveyor.com/api/projects/status/q3tr2vkto018w1l7/branch/master?svg=true)](https://ci.appveyor.com/project/BabuAnnamalai/dotnet-sort-refs/branch/master) [![NuGet Version](https://badgen.net/nuget/v/dotnet-sort-refs)](https://www.nuget.org/packages/dotnet-sort-refs/)
 

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 40 432 432">
+  <rect x="48" y="56" width="416" height="400" fill="#0F3B3A" stroke="#1F8A80" stroke-width="10"/>
+  <line x1="53" y1="124" x2="459" y2="124" stroke="#1F8A80" stroke-width="5"/>
+  <circle cx="92" cy="90" r="9" fill="#7FD1C6"/>
+  <circle cx="122" cy="90" r="9" fill="#7FD1C6"/>
+  <circle cx="152" cy="90" r="9" fill="#7FD1C6"/>
+  <!-- package reference rows -->
+  <g>
+    <rect x="88" y="160" width="40" height="30" rx="9" fill="#7FD1C6"/>
+    <rect x="142" y="160" width="150" height="30" rx="15" fill="#FBFAF7"/>
+    <rect x="88" y="226" width="40" height="30" rx="9" fill="#7FD1C6"/>
+    <rect x="142" y="226" width="190" height="30" rx="15" fill="#FBFAF7"/>
+    <rect x="88" y="292" width="40" height="30" rx="9" fill="#7FD1C6"/>
+    <rect x="142" y="292" width="120" height="30" rx="15" fill="#FBFAF7"/>
+    <rect x="88" y="358" width="40" height="30" rx="9" fill="#7FD1C6"/>
+    <rect x="142" y="358" width="170" height="30" rx="15" fill="#FBFAF7"/>
+  </g>
+  <!-- A to Z arrow -->
+  <g stroke="#F2B544" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M374 196 L394 148 L414 196 M382 180 L406 180"/>
+    <line x1="394" y1="218" x2="394" y2="318"/>
+    <path d="M374 298 L394 320 L414 298"/>
+    <path d="M374 348 L414 348 L374 396 L414 396"/>
+  </g>
+</svg>
