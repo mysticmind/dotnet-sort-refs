@@ -2,10 +2,16 @@ name: NuGet Manual Publish
 
 on: [workflow_dispatch]
 
+# Publishes with nuget.org trusted publishing: no long-lived API key is stored.
+# The nuget.org trusted publishing policy must name this workflow file: nuget-publish.yaml
+permissions:
+  contents: read
+  id-token: write # lets NuGet/login exchange a GitHub OIDC token for a temporary API key
+
 env:
-  config: Release
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+  DOTNET_NOLOGO: 1
 
 jobs:
   publish_job:
@@ -15,20 +21,34 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install .NET 11.0.x
+      # 11.0 SDK builds every target; the 10.0 runtime is needed to run the net10.0 tests.
+      - name: Install .NET 10.0.x and 11.0.x
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 11.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
-      - name: Run Pack
-        run: dotnet pack src/DotNetSortRefs/DotNetSortRefs.csproj -c Release
-        shell: bash
+      - name: Build
+        run: dotnet build src/DotNetSortRefs.sln -c Release
+
+      - name: Test
+        run: dotnet test --project src/DotNetSortRefs.Tests/DotNetSortRefs.Tests.csproj -c Release --no-build
+
+      - name: Pack
+        run: dotnet pack src/DotNetSortRefs/DotNetSortRefs.csproj -c Release --no-build
+
+      # Requested just before pushing: the temporary API key is valid for 1 hour.
+      - name: NuGet login (OIDC to temporary API key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
 
       - name: Publish to NuGet
         run: |
-          find . -name '*.nupkg' -exec dotnet nuget push "{}" -s https://api.nuget.org/v3/index.json -k ${{ secrets.NUGET_API_KEY }} --skip-duplicate \;
-          # find . -name '*.snupkg' -exec dotnet nuget push "{}" -s https://api.nuget.org/v3/index.json -k ${{ secrets.NUGET_API_KEY }} \;
+          find src/DotNetSortRefs/nupkg -name '*.nupkg' -exec dotnet nuget push "{}" \
+            --source https://api.nuget.org/v3/index.json \
+            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+            --skip-duplicate \;
         shell: bash
-
-
-
