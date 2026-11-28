@@ -16,7 +16,7 @@ namespace DotNetSortRefs
 {
     [Command(
         Name = "dotnet sort-refs",
-        FullName = "A .NET Core global tool to alphabetically sort package references in csproj or fsproj.")]
+        FullName = "A .NET global tool to alphabetically sort package references in .csproj and .fsproj files.")]
     [VersionOptionFromMember(MemberName = nameof(GetVersion))]
     internal class Program : CommandBase
     {
