@@ -20,10 +20,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install .NET 11.0.x
+      # 11.0 SDK builds every target; the 10.0 runtime is needed to run the net10.0 tests.
+      - name: Install .NET 10.0.x and 11.0.x
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 11.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Restore
         run: dotnet restore src/DotNetSortRefs.sln
@@ -31,9 +34,12 @@ jobs:
       - name: Build
         run: dotnet build src/DotNetSortRefs.sln -c Release --no-restore
 
-      # Run the tool against its own project file: fails if package references are not sorted.
-      - name: Smoke test (inspect own project)
-        run: dotnet src/DotNetSortRefs/bin/Release/net11.0/dotnet-sort-refs.dll --inspect src/DotNetSortRefs/DotNetSortRefs.csproj
+      - name: Test
+        run: dotnet test --project src/DotNetSortRefs.Tests/DotNetSortRefs.Tests.csproj -c Release --no-build
+
+      # Run the tool against its own projects: fails if package references are not sorted.
+      - name: Smoke test (inspect own projects)
+        run: dotnet src/DotNetSortRefs/bin/Release/net11.0/dotnet-sort-refs.dll --inspect src
 
       - name: Pack
         run: dotnet pack src/DotNetSortRefs/DotNetSortRefs.csproj -c Release --no-build

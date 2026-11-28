@@ -27,6 +27,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Sort.xsl" />
+    <InternalsVisibleTo Include="DotNetSortRefs.Tests" />
     <None Include="..\..\assets\icon.png" Pack="true" PackagePath="\" Visible="false" />
     <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
