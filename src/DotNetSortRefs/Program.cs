@@ -16,7 +16,7 @@ namespace DotNetSortRefs
 {
     [Command(
         Name = "dotnet sort-refs",
-        FullName = "A .NET Core global tool to alphabetically sort package references in csproj or fsproj.")]
+        FullName = "A .NET global tool to alphabetically sort package references in .csproj, .fsproj and .props files.")]
     [VersionOptionFromMember(MemberName = nameof(GetVersion))]
     internal class Program : CommandBase
     {
@@ -31,12 +31,18 @@ namespace DotNetSortRefs
 
         static int Main(string[] args)
         {
+            var console = PhysicalConsole.Singleton;
+            return Run(args, new FileSystem(), new ConsoleReporter(console), console);
+        }
+
+        internal static int Run(string[] args, IFileSystem fileSystem, IReporter reporter, IConsole console)
+        {
             using var services = new ServiceCollection()
-                .AddSingleton(PhysicalConsole.Singleton)
-                .AddSingleton<IReporter>(provider => new ConsoleReporter(provider.GetService<IConsole>()!))
-                .AddSingleton<IFileSystem, FileSystem>()
+                .AddSingleton(console)
+                .AddSingleton(reporter)
+                .AddSingleton(fileSystem)
                 .BuildServiceProvider();
-            var app = new CommandLineApplication<Program>
+            var app = new CommandLineApplication<Program>(console)
             {
                 UnrecognizedArgumentHandling = UnrecognizedArgumentHandling.Throw
             };
@@ -44,7 +50,7 @@ namespace DotNetSortRefs
             app.Conventions
                 .UseDefaultConventions()
                 .UseConstructorInjection(services);
-                
+
             try
             {
                 return app.Execute(args);
@@ -57,7 +63,7 @@ namespace DotNetSortRefs
         }
 
         [Argument(0, Description =
-            "The path to a .csproj, .fsproj or directory. If a directory is specified, all .csproj and .fsproj files within folder tree will be processed. If none specified, it will use the current directory.")]
+            "The path to a .csproj, .fsproj or .props file, or a directory. If a directory is specified, all .csproj, .fsproj and .props files within the folder tree will be processed, skipping bin and obj folders. If none is specified, the current directory is used.")]
         private string Path { get; set; }
 
         [Option(CommandOptionType.NoValue, Description = "Specifies whether to inspect and return a non-zero exit code if one or more projects have non-sorted package references.",
@@ -93,12 +99,13 @@ namespace DotNetSortRefs
                 {
                     projFiles = extensions
                         .SelectMany(ext => _fileSystem.Directory.GetFiles(Path, $"*{ext}", SearchOption.AllDirectories))
+                        .Where(file => !IsInBuildOutput(Path, file))
                         .ToList();
                 }
 
                 if (projFiles.Count == 0)
                 {
-                    _reporter.Error($"no '{string.Join(", ", extensions)}'' files found.");
+                    _reporter.Error("No .csproj, .fsproj or .props files found.");
                     return 1;
                 }
 
@@ -106,31 +113,44 @@ namespace DotNetSortRefs
 
                 if (IsInspect)
                 {
-                    Console.WriteLine("Running inspection...");
+                    _reporter.Output("Running inspection...");
                     PrintInspectionResults(projFiles, projFilesWithNonSortedReferences);
                     return projFilesWithNonSortedReferences.Count > 0 ? 1 : 0;
                 }
                 else
                 {
-                    Console.WriteLine("Running sort package references...");
+                    _reporter.Output("Running sort package references...");
                     return await SortReferences(projFilesWithNonSortedReferences);
                 }
             }
             catch (Exception e)
             {
-                _reporter.Error(e.StackTrace!);
+                _reporter.Error($"Error: {e.Message}");
+                _reporter.Error(e.StackTrace ?? string.Empty);
                 return 1;
             }
         }
 
-        private static async Task<List<string>> Inspect(IEnumerable<string> projFiles)
+        private static readonly string[] BuildOutputFolders = { "bin", "obj" };
+
+        // Generated files under bin/ and obj/ (such as *.nuget.g.props) must not be sorted.
+        private bool IsInBuildOutput(string root, string file)
+        {
+            var relative = _fileSystem.Path.GetRelativePath(root, file);
+            var folders = relative.Split(_fileSystem.Path.DirectorySeparatorChar, _fileSystem.Path.AltDirectorySeparatorChar);
+            return folders
+                .Take(folders.Length - 1)
+                .Any(folder => BuildOutputFolders.Contains(folder, StringComparer.OrdinalIgnoreCase));
+        }
+
+        private async Task<List<string>> Inspect(IEnumerable<string> projFiles)
         {
             var projFilesWithNonSortedReferences = new List<string>();
 
             foreach (var proj in projFiles)
             {
                 await using var sw = new StringWriter();
-                var doc = XDocument.Parse(await File.ReadAllTextAsync(proj));
+                var doc = XDocument.Parse(await _fileSystem.File.ReadAllTextAsync(proj));
 
                 const string elementTypes = "PackageReference|Reference|PackageVersion";
                 var itemGroups = doc.XPathSelectElements($"//ItemGroup[{elementTypes}]");
@@ -180,7 +200,7 @@ namespace DotNetSortRefs
             {
                 _reporter.Output($"» {proj}");
 
-                var originalContent = await File.ReadAllTextAsync(proj);
+                var originalContent = await _fileSystem.File.ReadAllTextAsync(proj);
                 
                 string trailingNewline = null;
                 if (originalContent.Length > 0)
@@ -201,7 +221,7 @@ namespace DotNetSortRefs
                     transformedContent += trailingNewline;
                 }
                 
-                await File.WriteAllTextAsync(proj, transformedContent);
+                await _fileSystem.File.WriteAllTextAsync(proj, transformedContent);
             }
 
             return await Task.FromResult(0);
