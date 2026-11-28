@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>A .NET global tool to alphabetically sort package references in .csproj and .fsproj files.</Description>
+    <Description>A .NET global tool to alphabetically sort package references in .csproj, .fsproj and .props files.</Description>
     <VersionPrefix>2.3.0</VersionPrefix>
     <Authors>Babu Annamalai</Authors>
     <Copyright>Copyright (c) 2019-2026 Babu Annamalai</Copyright>
